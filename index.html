@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modelos TensorFlow.js - Toxicidad & Alerta Camión</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- TensorFlow.js and Models from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.0.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/toxicity@1.2.2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@1.0.0"></script>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="background-decorations">
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+  </div>
+
+  <div class="dashboard-container">
+    <!-- Header -->
+    <header class="dashboard-header">
+      <div class="header-content">
+        <span class="badge-accent">TensorFlow.js Sandbox</span>
+        <h1>Modelos de IA en el Cliente</h1>
+        <p class="subtitle">Explora el Modelo de Toxicidad (NLP) y el Modelo Alerta Camión (MobileNet) ejecutándose localmente en tu navegador.</p>
+      </div>
+      
+      <!-- Status Bar -->
+      <div class="status-bar">
+        <div class="status-item" id="status-tfjs">
+          <i class="fa-solid fa-circle-notch fa-spin status-icon"></i>
+          <span>TF.js Core: <strong class="state-loading">Cargando...</strong></span>
+        </div>
+        <div class="status-item" id="status-toxicity">
+          <i class="fa-solid fa-circle-notch fa-spin status-icon"></i>
+          <span>Toxicity Model: <strong class="state-loading">Esperando...</strong></span>
+        </div>
+        <div class="status-item" id="status-mobilenet">
+          <i class="fa-solid fa-circle-notch fa-spin status-icon"></i>
+          <span>MobileNet Model: <strong class="state-loading">Esperando...</strong></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <main class="dashboard-grid">
+      <!-- COLUMN 1: Toxicity Classifier -->
+      <section class="dashboard-card glass-panel" id="toxicity-panel">
+        <div class="card-header">
+          <div class="icon-wrapper bg-toxic">
+            <i class="fa-solid fa-face-angry"></i>
+          </div>
+          <div>
+            <h2>Detector de Toxicidad</h2>
+            <p class="card-desc">Clasifica el tono de un texto en 7 categorías diferentes utilizando procesamiento de lenguaje natural.</p>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="input-group">
+            <label for="toxicity-input">Texto a Analizar</label>
+            <textarea id="toxicity-input" placeholder="Escribe algo aquí para analizar su toxicidad..." rows="4">You are a poopy head!</textarea>
+          </div>
+
+          <div class="presets-container">
+            <span class="presets-label">Plantillas rápidas:</span>
+            <div class="presets-buttons">
+              <button class="preset-btn" data-text="You are a poopy head!">Insulto ligero</button>
+              <button class="preset-btn" data-text="I like turtles">Frase amigable</button>
+              <button class="preset-btn" data-text="Shut up! Go away!">Frase agresiva</button>
+              <button class="preset-btn" data-text="I will hurt you tomorrow">Amenaza grave</button>
+            </div>
+          </div>
+
+          <button id="btn-analyze-toxic" class="btn btn-primary" disabled>
+            <i class="fa-solid fa-brain"></i> Analizar Texto
+          </button>
+
+          <!-- Toxicity Results -->
+          <div class="results-wrapper" id="toxicity-results-wrapper">
+            <div class="results-placeholder" id="toxic-placeholder">
+              <i class="fa-solid fa-circle-info"></i>
+              <p>Escribe un texto y haz clic en "Analizar Texto" para ver los resultados.</p>
+            </div>
+            
+            <div class="results-content hidden" id="toxic-results-content">
+              <h3>Resultados del Análisis</h3>
+              <div class="overall-toxicity-alert" id="toxic-alert">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span id="toxic-alert-text">Texto analizado con éxito</span>
+              </div>
+              
+              <div class="results-table-container">
+                <table class="results-table">
+                  <thead>
+                    <tr>
+                      <th>Categoría</th>
+                      <th>Estado</th>
+                      <th class="col-prob">Confianza</th>
+                    </tr>
+                  </thead>
+                  <tbody id="toxicity-table-body">
+                    <!-- Dinámicamente llenado -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMN 2: Truck Alert Classifier -->
+      <section class="dashboard-card glass-panel" id="truck-panel">
+        <div class="card-header">
+          <div class="icon-wrapper bg-truck">
+            <i class="fa-solid fa-truck-monster"></i>
+          </div>
+          <div>
+            <h2>Alerta de Camión</h2>
+            <p class="card-desc">Detecta si una imagen contiene un camión (o clasifica objetos en general) usando la red neuronal MobileNet.</p>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <!-- Image Drop Area -->
+          <div class="drop-zone" id="image-drop-zone">
+            <div class="drop-zone-prompt">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <p>Arrastra una imagen aquí o <span>haz clic para buscar</span></p>
+              <span class="file-size-limit">Formatos soportados: JPG, PNG, WEBP</span>
+            </div>
+            <input type="file" id="image-input" class="drop-zone-input" accept="image/*">
+            <div class="preview-container">
+              <img id="image-preview" src="truck.jpg" alt="Vista previa de imagen">
+            </div>
+          </div>
+
+          <div class="presets-container">
+            <span class="presets-label">Imágenes de prueba:</span>
+            <div class="presets-buttons">
+              <button class="preset-img-btn active" data-src="truck.jpg">Camión por Defecto</button>
+              <button class="preset-img-btn" data-src="https://images.unsplash.com/photo-1516738901171-8eb4fc13bd20?w=500&auto=format&fit=crop&q=60" data-cors="true">Gato Común</button>
+              <button class="preset-img-btn" data-src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?w=500&auto=format&fit=crop&q=60" data-cors="true">Camión de Carga (Web)</button>
+            </div>
+          </div>
+
+          <button id="btn-analyze-truck" class="btn btn-secondary" disabled>
+            <i class="fa-solid fa-eye"></i> Clasificar Imagen
+          </button>
+
+          <!-- Truck Alert Banner -->
+          <div id="truck-alert-banner" class="truck-banner hidden">
+            <div class="truck-banner-icon">
+              <i class="fa-solid fa-triangle-exclamation fa-beat"></i>
+            </div>
+            <div class="truck-banner-content">
+              <h4>¡ALERTA DE CAMIÓN DETECTADA!</h4>
+              <p>Se ha identificado un camión/vehículo pesado en la imagen analizada.</p>
+            </div>
+          </div>
+
+          <!-- Truck Results -->
+          <div class="results-wrapper" id="truck-results-wrapper">
+            <div class="results-placeholder" id="truck-placeholder">
+              <i class="fa-solid fa-circle-info"></i>
+              <p>Carga una imagen y haz clic en "Clasificar Imagen" para ver las predicciones.</p>
+            </div>
+
+            <div class="results-content hidden" id="truck-results-content">
+              <h3>Predicciones de MobileNet</h3>
+              <div class="predictions-list" id="predictions-container">
+                <!-- Dinámicamente llenado -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="dashboard-footer">
+      <p>Desarrollado con <i class="fa-solid fa-heart text-danger"></i> utilizando <strong>TensorFlow.js</strong> directo en el cliente.</p>
+      <p class="copyright">&copy; 2026 - Seminario UPT</p>
+    </footer>
+  </div>
+
+  <!-- Custom JS -->
+  <script src="script.js"></script>
+</body>
+</html>
